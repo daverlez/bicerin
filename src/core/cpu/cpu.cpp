@@ -211,6 +211,35 @@ uint8_t Cpu::rlca() {
     return 1;
 }
 
+uint8_t Cpu::rrca() {
+    registers_.set_flag(Registers::Flag::Z, false);
+    registers_.set_flag(Registers::Flag::N, false);
+    registers_.set_flag(Registers::Flag::H, false);
+    registers_.set_flag(Registers::Flag::C, registers_.a & 0x01);
+    registers_.a = (registers_.a >> 1) | (registers_.a << 7);
+    return 1;
+}
+
+uint8_t Cpu::rla() {
+    registers_.set_flag(Registers::Flag::Z, false);
+    registers_.set_flag(Registers::Flag::N, false);
+    registers_.set_flag(Registers::Flag::H, false);
+    uint8_t carry = registers_.get_flag(Registers::Flag::C) ? 1 : 0;
+    registers_.set_flag(Registers::Flag::C, registers_.a & 0x80);
+    registers_.a = (registers_.a << 1) | carry;
+    return 1;
+}
+
+uint8_t Cpu::rra() {
+    registers_.set_flag(Registers::Flag::Z, false);
+    registers_.set_flag(Registers::Flag::N, false);
+    registers_.set_flag(Registers::Flag::H, false);
+    uint8_t carry = registers_.get_flag(Registers::Flag::C) ? 1 : 0;
+    registers_.set_flag(Registers::Flag::C, registers_.a & 0x01);
+    registers_.a = (registers_.a >> 1) | (carry << 7);
+    return 1;
+}
+
 uint8_t Cpu::jr_imm8() {
     int8_t offset = static_cast<int8_t>(mmu_.read(registers_.pc));
     registers_.pc++;
@@ -543,6 +572,9 @@ void Cpu::build_instruction_table() {
     instructions_[0x3E] = &Cpu::ld_r8_imm8<&Cpu::Registers::a>;
 
     instructions_[0x07] = &Cpu::rlca;
+    instructions_[0x0F] = &Cpu::rrca;
+    instructions_[0x17] = &Cpu::rla;
+    instructions_[0x1F] = &Cpu::rra;
 
     instructions_[0x18] = &Cpu::jr_imm8;
 
@@ -552,7 +584,7 @@ void Cpu::build_instruction_table() {
     instructions_[0x38] = &Cpu::jr_cond_imm8<Cpu::Registers::Flag::C, true>;
 
     /***********
-     * Block 0 *
+     * Block 1 *
      ***********/
 
     instructions_[0x40] = &Cpu::ld_r8_r8<&Cpu::Registers::b, &Cpu::Registers::b>;
@@ -628,7 +660,7 @@ void Cpu::build_instruction_table() {
     instructions_[0x7F] = &Cpu::ld_r8_r8<&Cpu::Registers::a, &Cpu::Registers::a>;
 
     /***********
-     * Block 0 *
+     * Block 2 *
      ***********/
 
     instructions_[0x80] = &Cpu::add_a_r8<&Cpu::Registers::b>;

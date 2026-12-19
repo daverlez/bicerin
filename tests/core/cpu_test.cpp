@@ -458,7 +458,7 @@ TEST_F(CpuTest, Rlca) {
 
     // Test 3
     cpu.tick();
-    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));   // precondition
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
     cycles = cpu.tick();
     EXPECT_EQ(cycles, 1);
     EXPECT_EQ(cpu.get_registers().a, 0x00);
@@ -471,8 +471,8 @@ TEST_F(CpuTest, Rlca) {
     cpu.tick();
     cpu.tick();
     cpu.tick();
-    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));   // precondition
-    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));   // precondition
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
     cycles = cpu.tick();
     EXPECT_EQ(cycles, 1);
     EXPECT_EQ(cpu.get_registers().a, 0x20);
