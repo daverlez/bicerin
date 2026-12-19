@@ -1,5 +1,7 @@
 #include "cpu.h"
 
+#include <cstdio>
+
 Cpu::Cpu(Mmu& mmu) : mmu_(mmu) {
     build_instruction_table();
     reset();
@@ -198,6 +200,15 @@ uint8_t Cpu::ld_hl_imm8() {
     mmu_.write(address, imm8);
 
     return 3;
+}
+
+uint8_t Cpu::rlca() {
+    registers_.set_flag(Registers::Flag::Z, false);
+    registers_.set_flag(Registers::Flag::N, false);
+    registers_.set_flag(Registers::Flag::H, false);
+    registers_.set_flag(Registers::Flag::C, registers_.a & 0x80);
+    registers_.a = (registers_.a << 1) | (registers_.a >> 7);
+    return 1;
 }
 
 uint8_t Cpu::jr_imm8() {
@@ -530,6 +541,8 @@ void Cpu::build_instruction_table() {
     instructions_[0x2E] = &Cpu::ld_r8_imm8<&Cpu::Registers::l>;
     instructions_[0x36] = &Cpu::ld_hl_imm8;
     instructions_[0x3E] = &Cpu::ld_r8_imm8<&Cpu::Registers::a>;
+
+    instructions_[0x07] = &Cpu::rlca;
 
     instructions_[0x18] = &Cpu::jr_imm8;
 

@@ -26,7 +26,7 @@ public:
         [[nodiscard]] uint16_t get_hl() const { return (h << 8) | l; }
         [[nodiscard]] uint16_t get_sp() const { return sp; }
 
-        void set_af(uint16_t val) { a = (val & 0xFF00) >> 8; f = (val & 0x00FF); }
+        void set_af(uint16_t val) { a = (val & 0xFF00) >> 8; f = (val & 0x00F0); }
         void set_bc(uint16_t val) { b = (val & 0xFF00) >> 8; c = (val & 0x00FF); }
         void set_de(uint16_t val) { d = (val & 0xFF00) >> 8; e = (val & 0x00FF); }
         void set_hl(uint16_t val) { h = (val & 0xFF00) >> 8; l = (val & 0x00FF); }
@@ -71,12 +71,11 @@ private:
     uint8_t unimplemented_instruction();
     void build_instruction_table();
 
-    uint8_t nop();
-
     /**************************
      * Block 0 (see Pan Docs) *
      **************************/
 
+                                            uint8_t nop();
     template <void (Cpu::Registers::*Setter)(uint16_t)>
                                             uint8_t ld_r16_imm16();
     template <uint16_t (Cpu::Registers::*Getter)() const>
@@ -102,6 +101,7 @@ private:
                                             uint8_t dec_hl();
     template <uint8_t Cpu::Registers::*Reg> uint8_t ld_r8_imm8();
                                             uint8_t ld_hl_imm8();
+                                            uint8_t rlca();
                                             uint8_t jr_imm8();
     template <Cpu::Registers::Flag Flag, bool ExpectedState>
                                             uint8_t jr_cond_imm8();

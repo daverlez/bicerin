@@ -46,7 +46,7 @@ TEST_F(CpuTest, RegisterPairs) {
     EXPECT_EQ(registers.c, 0x78);
     EXPECT_EQ(registers.d, 0x90);
     EXPECT_EQ(registers.e, 0x12);
-    EXPECT_EQ(registers.f, 0x34);
+    EXPECT_EQ(registers.f, 0x30);
     EXPECT_EQ(registers.h, 0x34);
     EXPECT_EQ(registers.l, 0x56);
 
@@ -55,11 +55,11 @@ TEST_F(CpuTest, RegisterPairs) {
     registers.c = 0x03;
     registers.d = 0x04;
     registers.e = 0x05;
-    registers.f = 0x06;
+    registers.f = 0x60;
     registers.h = 0x07;
     registers.l = 0x08;
 
-    EXPECT_EQ(registers.get_af(), 0x0106);
+    EXPECT_EQ(registers.get_af(), 0x0160);
     EXPECT_EQ(registers.get_bc(), 0x0203);
     EXPECT_EQ(registers.get_de(), 0x0405);
     EXPECT_EQ(registers.get_hl(), 0x0708);
