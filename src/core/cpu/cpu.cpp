@@ -240,6 +240,53 @@ uint8_t Cpu::rra() {
     return 1;
 }
 
+uint8_t Cpu::daa() {
+    uint8_t adjustment = 0;
+
+    bool flag_N = registers_.get_flag(Registers::Flag::N);
+    bool flag_H = registers_.get_flag(Registers::Flag::H);
+    bool flag_C = registers_.get_flag(Registers::Flag::C);
+
+    if (flag_N) {
+        if (flag_H) adjustment += 0x06;
+        if (flag_C) adjustment += 0x60;
+        registers_.a -= adjustment;
+    } else {
+        if (flag_H || ((registers_.a & 0x0F) > 0x09)) adjustment += 0x06;
+        if (flag_C || (registers_.a > 0x99)) {
+            adjustment += 0x60;
+            registers_.set_flag(Registers::Flag::C, true);
+        }
+        registers_.a += adjustment;
+    }
+
+    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
+    registers_.set_flag(Registers::Flag::H, false);
+
+    return 1;
+}
+
+uint8_t Cpu::cpl() {
+    registers_.a = ~registers_.a;
+    registers_.set_flag(Registers::Flag::N, true);
+    registers_.set_flag(Registers::Flag::H, true);
+    return 1;
+}
+
+uint8_t Cpu::scf() {
+    registers_.set_flag(Registers::Flag::N, false);
+    registers_.set_flag(Registers::Flag::H, false);
+    registers_.set_flag(Registers::Flag::C, true);
+    return 1;
+}
+
+uint8_t Cpu::ccf() {
+    registers_.set_flag(Registers::Flag::N, false);
+    registers_.set_flag(Registers::Flag::H, false);
+    registers_.set_flag(Registers::Flag::C, !registers_.get_flag(Registers::Flag::C));
+    return 1;
+}
+
 uint8_t Cpu::jr_imm8() {
     int8_t offset = static_cast<int8_t>(mmu_.read(registers_.pc));
     registers_.pc++;
@@ -575,6 +622,10 @@ void Cpu::build_instruction_table() {
     instructions_[0x0F] = &Cpu::rrca;
     instructions_[0x17] = &Cpu::rla;
     instructions_[0x1F] = &Cpu::rra;
+    instructions_[0x27] = &Cpu::daa;
+    instructions_[0x2F] = &Cpu::cpl;
+    instructions_[0x37] = &Cpu::scf;
+    instructions_[0x3F] = &Cpu::ccf;
 
     instructions_[0x18] = &Cpu::jr_imm8;
 

@@ -105,6 +105,10 @@ private:
                                             uint8_t rrca();
                                             uint8_t rla();
                                             uint8_t rra();
+                                            uint8_t daa();
+                                            uint8_t cpl();
+                                            uint8_t scf();
+                                            uint8_t ccf();
                                             uint8_t jr_imm8();
     template <Cpu::Registers::Flag Flag, bool ExpectedState>
                                             uint8_t jr_cond_imm8();
