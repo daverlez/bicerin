@@ -66,6 +66,9 @@ private:
     Registers registers_;
     Mmu& mmu_;
 
+    uint8_t  fetch8();
+    uint16_t fetch16();
+
     using InstructionHandler = uint8_t (Cpu::*)();
     std::array<InstructionHandler, 256> instructions_;
 

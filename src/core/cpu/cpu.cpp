@@ -27,6 +27,18 @@ uint8_t Cpu::tick() {
     return (this->*instructions_[opcode])();
 }
 
+uint8_t Cpu::fetch8() {
+    uint8_t value = mmu_.read(registers_.pc); registers_.pc++;
+    return value;
+}
+
+uint16_t Cpu::fetch16() {
+    uint8_t lsb = mmu_.read(registers_.pc); registers_.pc++;
+    uint8_t msb = mmu_.read(registers_.pc); registers_.pc++;
+    return (msb << 8) | lsb;
+
+}
+
 uint8_t Cpu::unimplemented_instruction() {
     uint8_t opcode = mmu_.read(registers_.pc - 1);
     char buffer[100];
@@ -42,9 +54,7 @@ uint8_t Cpu::nop() {
 
 template <void (Cpu::Registers::*Setter)(uint16_t)>
 uint8_t Cpu::ld_r16_imm16() {
-    uint8_t lsb = mmu_.read(registers_.pc); registers_.pc++;
-    uint8_t msb = mmu_.read(registers_.pc); registers_.pc++;
-    uint16_t imm16 = (msb << 8) | lsb;
+    uint16_t imm16 = fetch16();
 
     (registers_.*Setter)(imm16);
     return 3;
@@ -93,9 +103,7 @@ uint8_t Cpu::ld_a_hld() {
 }
 
 uint8_t Cpu::ld_imm16_sp() {
-    uint8_t lsb = mmu_.read(registers_.pc); registers_.pc++;
-    uint8_t msb = mmu_.read(registers_.pc); registers_.pc++;
-    uint16_t imm16 = (msb << 8) | lsb;
+    uint16_t imm16 = fetch16();
 
     mmu_.write(imm16, registers_.sp & 0x00FF);
     mmu_.write(imm16 + 1, registers_.sp >> 8);
@@ -186,16 +194,14 @@ uint8_t Cpu::dec_hl() {
 
 template<uint8_t Cpu::Registers::*Reg>
 uint8_t Cpu::ld_r8_imm8() {
-    uint8_t imm8 = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t imm8 = fetch8();
     registers_.*Reg = imm8;
 
     return 2;
 }
 
 uint8_t Cpu::ld_hl_imm8() {
-    uint8_t imm8 = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t imm8 = fetch8();
     uint16_t address = registers_.get_hl();
     mmu_.write(address, imm8);
 
@@ -288,16 +294,14 @@ uint8_t Cpu::ccf() {
 }
 
 uint8_t Cpu::jr_imm8() {
-    int8_t offset = static_cast<int8_t>(mmu_.read(registers_.pc));
-    registers_.pc++;
+    int8_t offset = static_cast<int8_t>(fetch8());
     registers_.pc += offset;
     return 3;
 }
 
 template <Cpu::Registers::Flag Flag, bool ExpectedState>
 uint8_t Cpu::jr_cond_imm8() {
-    int8_t offset = static_cast<int8_t>(mmu_.read(registers_.pc));
-    registers_.pc++;
+    int8_t offset = static_cast<int8_t>(fetch8());
 
     if (registers_.get_flag(Flag) == ExpectedState) {
         registers_.pc += offset;
@@ -551,8 +555,7 @@ uint8_t Cpu::cp_a_hl() {
 }
 
 uint8_t Cpu::add_a_imm8() {
-    uint8_t val = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t val = fetch8();
     uint8_t a = registers_.a;
     uint16_t res = static_cast<uint16_t>(a) + val;
 
@@ -566,8 +569,7 @@ uint8_t Cpu::add_a_imm8() {
 }
 
 uint8_t Cpu::adc_a_imm8() {
-    uint8_t val = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t val = fetch8();
     uint8_t carry = registers_.get_flag(Registers::Flag::C) ? 1 : 0;
     uint8_t a = registers_.a;
     uint16_t res = static_cast<uint16_t>(a) + val + carry;
@@ -582,8 +584,7 @@ uint8_t Cpu::adc_a_imm8() {
 }
 
 uint8_t Cpu::sub_a_imm8() {
-    uint8_t val = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t val = fetch8();
     uint8_t a = registers_.a;
     uint16_t res = static_cast<uint16_t>(a) - val;
 
@@ -597,8 +598,7 @@ uint8_t Cpu::sub_a_imm8() {
 }
 
 uint8_t Cpu::sbc_a_imm8() {
-    uint8_t val = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t val = fetch8();
     uint8_t carry = registers_.get_flag(Registers::Flag::C) ? 1 : 0;
     uint8_t a = registers_.a;
     uint16_t res = static_cast<uint16_t>(a) - val - carry;
@@ -613,8 +613,7 @@ uint8_t Cpu::sbc_a_imm8() {
 }
 
 uint8_t Cpu::and_a_imm8() {
-    uint8_t val = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t val = fetch8();
     registers_.a &= val;
 
     registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
@@ -626,8 +625,7 @@ uint8_t Cpu::and_a_imm8() {
 }
 
 uint8_t Cpu::xor_a_imm8() {
-    uint8_t val = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t val = fetch8();
     registers_.a ^= val;
 
     registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
@@ -639,8 +637,7 @@ uint8_t Cpu::xor_a_imm8() {
 }
 
 uint8_t Cpu::or_a_imm8() {
-    uint8_t val = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t val = fetch8();
     registers_.a |= val;
 
     registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
@@ -652,8 +649,7 @@ uint8_t Cpu::or_a_imm8() {
 }
 
 uint8_t Cpu::cp_a_imm8() {
-    uint8_t val = mmu_.read(registers_.pc);
-    registers_.pc++;
+    uint8_t val = fetch8();
     uint8_t a = registers_.a;
     uint8_t res = a - val;
 
