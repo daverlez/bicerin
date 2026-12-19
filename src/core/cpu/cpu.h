@@ -145,6 +145,18 @@ private:
                                             uint8_t or_a_hl();
     template <uint8_t Cpu::Registers::*Reg> uint8_t cp_a_r8();
                                             uint8_t cp_a_hl();
+
+    /**************************
+     * Block 3 (see Pan Docs) *
+     **************************/
+                                            uint8_t add_a_imm8();
+                                            uint8_t adc_a_imm8();
+                                            uint8_t sub_a_imm8();
+                                            uint8_t sbc_a_imm8();
+                                            uint8_t and_a_imm8();
+                                            uint8_t xor_a_imm8();
+                                            uint8_t or_a_imm8();
+                                            uint8_t cp_a_imm8();
 };
 
 
