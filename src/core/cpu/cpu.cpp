@@ -2,22 +2,22 @@
 
 #include <cstdio>
 
-Cpu::Cpu(Mmu& mmu) : mmu_(mmu) {
-    build_instruction_table();
-    reset();
+namespace {
+// DMG register state when the boot ROM hands over to the cartridge (Pan Docs, "Power Up Sequence").
+// F is 0xB0 when the cartridge header checksum is non-zero (nearly every ROM), 0x80 otherwise.
+constexpr Cpu::Registers kDmgPostBoot{
+    .a = 0x01, .b = 0x00, .c = 0x13, .d = 0x00, .e = 0xD8,
+    .f = 0xB0, .h = 0x01, .l = 0x4D, .sp = 0xFFFE, .pc = 0x0100,
+};
 }
 
-void Cpu::reset() {
-    registers_.a = 0x00;
-    registers_.b = 0x00;
-    registers_.c = 0x00;
-    registers_.d = 0x00;
-    registers_.e = 0x00;
-    registers_.f = 0x00;
-    registers_.h = 0x00;
-    registers_.l = 0x00;
-    registers_.sp = 0x0000;
-    registers_.pc = 0x0100;
+Cpu::Cpu(Mmu& mmu) : mmu_(mmu) {
+    build_instruction_table();
+    reset(BootMode::SkipBootRom);   // TODO: boot ROM support to be implemented
+}
+
+void Cpu::reset(BootMode mode) {
+    registers_ = (mode == BootMode::SkipBootRom) ? kDmgPostBoot : Registers{};
 }
 
 uint8_t Cpu::tick() {

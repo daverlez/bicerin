@@ -18,7 +18,7 @@ public:
         uint8_t h{0x00};
         uint8_t l{0x00};
         uint16_t sp{0x0000};
-        uint16_t pc{0x0100};
+        uint16_t pc{0x0000};
 
         [[nodiscard]] uint16_t get_af() const { return (a << 8) | f; }
         [[nodiscard]] uint16_t get_bc() const { return (b << 8) | c; }
@@ -51,13 +51,16 @@ public:
         }
     };
 
+    enum class BootMode { BootRom, SkipBootRom };
+
     Cpu(Mmu& mmu);
     ~Cpu() = default;
 
-    void reset();
+    void reset(BootMode mode);
     uint8_t tick();
 
     [[nodiscard]] Registers get_registers() const {return registers_; };
+    void set_registers(const Registers& registers) { registers_ = registers; }
 
 private:
     Registers registers_;

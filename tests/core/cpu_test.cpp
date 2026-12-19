@@ -8,15 +8,28 @@ protected:
     Cpu cpu;
 
     CpuTest() : cpu(mmu) {}
-    void SetUp() override { cpu.reset(); }
+    void SetUp() override { cpu.set_registers({.pc = 0x0100}); }
 };
 
 TEST_F(CpuTest, Reset) {
-    Mmu mmu;
-    Cpu cpu(mmu);
-    cpu.reset();
+    cpu.reset(Cpu::BootMode::SkipBootRom);
 
     Cpu::Registers registers = cpu.get_registers();
+    EXPECT_EQ(registers.a, 0x01);
+    EXPECT_EQ(registers.b, 0x00);
+    EXPECT_EQ(registers.c, 0x13);
+    EXPECT_EQ(registers.d, 0x00);
+    EXPECT_EQ(registers.e, 0xD8);
+    EXPECT_EQ(registers.f, 0xB0);
+    EXPECT_EQ(registers.h, 0x01);
+    EXPECT_EQ(registers.l, 0x4D);
+    EXPECT_EQ(registers.sp, 0xFFFE);
+    EXPECT_EQ(registers.pc, 0x0100);
+
+    // Running the boot ROM: power-on state, starting at 0x0000
+    cpu.reset(Cpu::BootMode::BootRom);
+
+    registers = cpu.get_registers();
     EXPECT_EQ(registers.a, 0x00);
     EXPECT_EQ(registers.b, 0x00);
     EXPECT_EQ(registers.c, 0x00);
@@ -26,14 +39,41 @@ TEST_F(CpuTest, Reset) {
     EXPECT_EQ(registers.h, 0x00);
     EXPECT_EQ(registers.l, 0x00);
     EXPECT_EQ(registers.sp, 0x0000);
-    EXPECT_EQ(registers.pc, 0x0100);
+    EXPECT_EQ(registers.pc, 0x0000);
+}
+
+TEST_F(CpuTest, SetRegisters) {
+    cpu.set_registers({.a = 0x12, .b = 0x34, .c = 0x56, .d = 0x78, .e = 0x9A,
+                       .f = 0xB0, .h = 0xCD, .l = 0xEF, .sp = 0xC000, .pc = 0x0200});
+
+    Cpu::Registers registers = cpu.get_registers();
+    EXPECT_EQ(registers.a, 0x12);
+    EXPECT_EQ(registers.b, 0x34);
+    EXPECT_EQ(registers.c, 0x56);
+    EXPECT_EQ(registers.d, 0x78);
+    EXPECT_EQ(registers.e, 0x9A);
+    EXPECT_EQ(registers.f, 0xB0);
+    EXPECT_EQ(registers.h, 0xCD);
+    EXPECT_EQ(registers.l, 0xEF);
+    EXPECT_EQ(registers.sp, 0xC000);
+    EXPECT_EQ(registers.pc, 0x0200);
+
+    cpu.set_registers({.pc = 0x0150});
+
+    registers = cpu.get_registers();
+    EXPECT_EQ(registers.a, 0x00);
+    EXPECT_EQ(registers.b, 0x00);
+    EXPECT_EQ(registers.c, 0x00);
+    EXPECT_EQ(registers.d, 0x00);
+    EXPECT_EQ(registers.e, 0x00);
+    EXPECT_EQ(registers.f, 0x00);
+    EXPECT_EQ(registers.h, 0x00);
+    EXPECT_EQ(registers.l, 0x00);
+    EXPECT_EQ(registers.sp, 0x0000);
+    EXPECT_EQ(registers.pc, 0x0150);
 }
 
 TEST_F(CpuTest, RegisterPairs) {
-    Mmu mmu;
-    Cpu cpu(mmu);
-    cpu.reset();
-
     Cpu::Registers registers = cpu.get_registers();
 
     registers.set_af(0x1234);
@@ -66,10 +106,6 @@ TEST_F(CpuTest, RegisterPairs) {
 }
 
 TEST_F(CpuTest, Inc_r8_Inc_hl) {
-    Mmu mmu;
-    Cpu cpu(mmu);
-    cpu.reset();
-
     mmu.write(cpu.get_registers().pc, 0x04);        // INC B
     uint8_t cycles = cpu.tick();
 
