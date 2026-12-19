@@ -482,6 +482,200 @@ TEST_F(CpuTest, Rlca) {
     EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
 }
 
+TEST_F(CpuTest, Rrca) {
+    uint16_t start_pc = cpu.get_registers().pc;
+
+    std::vector<uint8_t> program = {
+        // Test 1: RRCA (bit 0 wraps around into bit 7 and into C)
+        0x3E, 0x01,       // LD A, 0x01
+        0x0F,             // RRCA
+
+        // Test 2: RRCA (C is not rotated in: bit 7 stays 0, C is cleared)
+        0x3E, 0x80,       // LD A, 0x80
+        0x0F,             // RRCA
+
+        // Test 3: RRCA (Z is always cleared, even when the result is zero)
+        0xAF,             // XOR A, A (A = 0x00, Z = 1)
+        0x0F,             // RRCA
+
+        // Test 4: RRCA (N and H are always cleared)
+        0x3E, 0x10,       // LD A, 0x10
+        0x06, 0x01,       // LD B, 0x01
+        0xB8,             // CP A, B (N = 1, H = 1)
+        0x0F              // RRCA
+    };
+    for (size_t i = 0; i < program.size(); ++i) mmu.write(start_pc + i, program[i]);
+
+    // Test 1
+    cpu.tick();
+    uint8_t cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0x80);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+
+    // Test 2
+    cpu.tick();
+    cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0x40);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+
+    // Test 3
+    cpu.tick();
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0x00);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+
+    // Test 4
+    cpu.tick();
+    cpu.tick();
+    cpu.tick();
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0x08);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+}
+
+TEST_F(CpuTest, Rla) {
+    uint16_t start_pc = cpu.get_registers().pc;
+
+    std::vector<uint8_t> program = {
+        // Test 1: RLA (C = 0: bit 7 goes into C, Z is cleared even though the result is zero)
+        0xAF,             // XOR A, A (Z = 1, C = 0)
+        0x3E, 0x80,       // LD A, 0x80
+        0x17,             // RLA
+
+        // Test 2: RLA (C = 1 from Test 1: old C goes into bit 0, C is cleared)
+        0x3E, 0x01,       // LD A, 0x01
+        0x17,             // RLA
+
+        // Test 3: RLA (C = 1 in and out at the same time, N and H are cleared)
+        0x3E, 0x00,       // LD A, 0x00
+        0x06, 0x01,       // LD B, 0x01
+        0xB8,             // CP A, B (N = 1, H = 1, C = 1)
+        0x3E, 0x80,       // LD A, 0x80
+        0x17              // RLA
+    };
+    for (size_t i = 0; i < program.size(); ++i) mmu.write(start_pc + i, program[i]);
+
+    // Test 1
+    cpu.tick();
+    cpu.tick();
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+    uint8_t cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0x00);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+
+    // Test 2
+    cpu.tick();
+    cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0x03);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+
+    // Test 3
+    cpu.tick();
+    cpu.tick();
+    cpu.tick();
+    cpu.tick();
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+    cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0x01);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+}
+
+TEST_F(CpuTest, Rra) {
+    uint16_t start_pc = cpu.get_registers().pc;
+
+    std::vector<uint8_t> program = {
+        // Test 1: RRA (C = 0: bit 0 goes into C, Z is cleared even though the result is zero)
+        0xAF,             // XOR A, A (Z = 1, C = 0)
+        0x3E, 0x01,       // LD A, 0x01
+        0x1F,             // RRA
+
+        // Test 2: RRA (C = 1 from Test 1: old C goes into bit 7, C is cleared)
+        0x3E, 0x80,       // LD A, 0x80
+        0x1F,             // RRA
+
+        // Test 3: RRA (C = 1 in and out at the same time, N and H are cleared)
+        0x3E, 0x00,       // LD A, 0x00
+        0x06, 0x01,       // LD B, 0x01
+        0xB8,             // CP A, B (N = 1, H = 1, C = 1)
+        0x3E, 0x01,       // LD A, 0x01
+        0x1F              // RRA
+    };
+    for (size_t i = 0; i < program.size(); ++i) mmu.write(start_pc + i, program[i]);
+
+    // Test 1
+    cpu.tick();
+    cpu.tick();
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+    uint8_t cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0x00);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+
+    // Test 2
+    cpu.tick();
+    cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0xC0);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+
+    // Test 3
+    cpu.tick();
+    cpu.tick();
+    cpu.tick();
+    cpu.tick();
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+    cycles = cpu.tick();
+    EXPECT_EQ(cycles, 1);
+    EXPECT_EQ(cpu.get_registers().a, 0x80);
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::Z));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::N));
+    EXPECT_FALSE(cpu.get_registers().get_flag(Cpu::Registers::Flag::H));
+    EXPECT_TRUE(cpu.get_registers().get_flag(Cpu::Registers::Flag::C));
+}
+
 TEST_F(CpuTest, Jr_imm8) {
     uint16_t pc = cpu.get_registers().pc;
 
