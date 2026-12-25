@@ -53,6 +53,15 @@ void alu_sbc(Cpu::Registers& r, uint8_t value) {
     sub8(r, value, r.get_flag(Cpu::Registers::Flag::C));
 }
 
+void alu_and(Cpu::Registers& r, uint8_t value) {
+    r.a &= value;
+
+    r.set_flag(Cpu::Registers::Flag::Z, r.a == 0);
+    r.set_flag(Cpu::Registers::Flag::N, false);
+    r.set_flag(Cpu::Registers::Flag::H, true);
+    r.set_flag(Cpu::Registers::Flag::C, false);
+}
+
 }
 
 Cpu::Cpu(Mmu& mmu) : mmu_(mmu) {
@@ -394,31 +403,6 @@ uint8_t Cpu::alu_a_imm8() {
 }
 
 template <uint8_t Cpu::Registers::*Reg>
-uint8_t Cpu::and_a_r8() {
-    uint8_t val = registers_.*Reg;
-    registers_.a &= val;
-
-    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
-    registers_.set_flag(Registers::Flag::N, false);
-    registers_.set_flag(Registers::Flag::H, true);
-    registers_.set_flag(Registers::Flag::C, false);
-
-    return 1;
-}
-
-uint8_t Cpu::and_a_hl() {
-    uint8_t val = mmu_.read(registers_.get_hl());
-    registers_.a &= val;
-
-    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
-    registers_.set_flag(Registers::Flag::N, false);
-    registers_.set_flag(Registers::Flag::H, true);
-    registers_.set_flag(Registers::Flag::C, false);
-
-    return 2;
-}
-
-template <uint8_t Cpu::Registers::*Reg>
 uint8_t Cpu::xor_a_r8() {
     uint8_t val = registers_.*Reg;
     registers_.a ^= val;
@@ -491,18 +475,6 @@ uint8_t Cpu::cp_a_hl() {
     registers_.set_flag(Registers::Flag::N, true);
     registers_.set_flag(Registers::Flag::H, (a & 0x0F) < (val & 0x0F));
     registers_.set_flag(Registers::Flag::C, a < val);
-
-    return 2;
-}
-
-uint8_t Cpu::and_a_imm8() {
-    uint8_t val = fetch8();
-    registers_.a &= val;
-
-    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
-    registers_.set_flag(Registers::Flag::N, false);
-    registers_.set_flag(Registers::Flag::H, true);
-    registers_.set_flag(Registers::Flag::C, false);
 
     return 2;
 }
@@ -744,14 +716,14 @@ void Cpu::build_instruction_table() {
     instructions_[0x9E] = &Cpu::alu_a_hl<&alu_sbc>;
     instructions_[0x9F] = &Cpu::alu_a_r8<&alu_sbc, &Cpu::Registers::a>;
 
-    instructions_[0xA0] = &Cpu::and_a_r8<&Cpu::Registers::b>;
-    instructions_[0xA1] = &Cpu::and_a_r8<&Cpu::Registers::c>;
-    instructions_[0xA2] = &Cpu::and_a_r8<&Cpu::Registers::d>;
-    instructions_[0xA3] = &Cpu::and_a_r8<&Cpu::Registers::e>;
-    instructions_[0xA4] = &Cpu::and_a_r8<&Cpu::Registers::h>;
-    instructions_[0xA5] = &Cpu::and_a_r8<&Cpu::Registers::l>;
-    instructions_[0xA6] = &Cpu::and_a_hl;
-    instructions_[0xA7] = &Cpu::and_a_r8<&Cpu::Registers::a>;
+    instructions_[0xA0] = &Cpu::alu_a_r8<&alu_and, &Cpu::Registers::b>;
+    instructions_[0xA1] = &Cpu::alu_a_r8<&alu_and, &Cpu::Registers::c>;
+    instructions_[0xA2] = &Cpu::alu_a_r8<&alu_and, &Cpu::Registers::d>;
+    instructions_[0xA3] = &Cpu::alu_a_r8<&alu_and, &Cpu::Registers::e>;
+    instructions_[0xA4] = &Cpu::alu_a_r8<&alu_and, &Cpu::Registers::h>;
+    instructions_[0xA5] = &Cpu::alu_a_r8<&alu_and, &Cpu::Registers::l>;
+    instructions_[0xA6] = &Cpu::alu_a_hl<&alu_and>;
+    instructions_[0xA7] = &Cpu::alu_a_r8<&alu_and, &Cpu::Registers::a>;
 
     instructions_[0xA8] = &Cpu::xor_a_r8<&Cpu::Registers::b>;
     instructions_[0xA9] = &Cpu::xor_a_r8<&Cpu::Registers::c>;
@@ -788,7 +760,7 @@ void Cpu::build_instruction_table() {
     instructions_[0xCE] = &Cpu::alu_a_imm8<&alu_adc>;
     instructions_[0xD6] = &Cpu::alu_a_imm8<&alu_sub>;
     instructions_[0xDE] = &Cpu::alu_a_imm8<&alu_sbc>;
-    instructions_[0xE6] = &Cpu::and_a_imm8;
+    instructions_[0xE6] = &Cpu::alu_a_imm8<&alu_and>;
     instructions_[0xEE] = &Cpu::xor_a_imm8;
     instructions_[0xF6] = &Cpu::or_a_imm8;
     instructions_[0xFE] = &Cpu::cp_a_imm8;
