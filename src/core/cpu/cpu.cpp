@@ -35,14 +35,14 @@ void alu_adc(Cpu::Registers& r, uint8_t value) {
 
 void sub8(Cpu::Registers& r, uint8_t value, uint8_t carry_in) {
     uint8_t a = r.a;
-    uint16_t res = static_cast<uint16_t>(a) - value - carry_in;
+    uint8_t res = a - value - carry_in;
 
-    r.set_flag(Cpu::Registers::Flag::Z, (res & 0x00FF) == 0);
+    r.set_flag(Cpu::Registers::Flag::Z, res == 0);
     r.set_flag(Cpu::Registers::Flag::N, true);
     r.set_flag(Cpu::Registers::Flag::H, (a & 0x0F) < (value & 0x0F) + carry_in);
     r.set_flag(Cpu::Registers::Flag::C, a < value + carry_in);
 
-    r.a = static_cast<uint8_t>(res);
+    r.a = res;
 }
 
 void alu_sub(Cpu::Registers& r, uint8_t value) {
@@ -60,6 +60,34 @@ void alu_and(Cpu::Registers& r, uint8_t value) {
     r.set_flag(Cpu::Registers::Flag::N, false);
     r.set_flag(Cpu::Registers::Flag::H, true);
     r.set_flag(Cpu::Registers::Flag::C, false);
+}
+
+void alu_xor(Cpu::Registers& r, uint8_t value) {
+    r.a ^= value;
+
+    r.set_flag(Cpu::Registers::Flag::Z, r.a == 0);
+    r.set_flag(Cpu::Registers::Flag::N, false);
+    r.set_flag(Cpu::Registers::Flag::H, false);
+    r.set_flag(Cpu::Registers::Flag::C, false);
+}
+
+void alu_or(Cpu::Registers& r, uint8_t value) {
+    r.a |= value;
+
+    r.set_flag(Cpu::Registers::Flag::Z, r.a == 0);
+    r.set_flag(Cpu::Registers::Flag::N, false);
+    r.set_flag(Cpu::Registers::Flag::H, false);
+    r.set_flag(Cpu::Registers::Flag::C, false);
+}
+
+void alu_cp(Cpu::Registers& r, uint8_t value) {
+    uint8_t a = r.a;
+    uint8_t res = a - value;
+
+    r.set_flag(Cpu::Registers::Flag::Z, res == 0);
+    r.set_flag(Cpu::Registers::Flag::N, true);
+    r.set_flag(Cpu::Registers::Flag::H, (a & 0x0F) < (value & 0x0F));
+    r.set_flag(Cpu::Registers::Flag::C, a < value);
 }
 
 }
@@ -402,120 +430,6 @@ uint8_t Cpu::alu_a_imm8() {
     return 2;
 }
 
-template <uint8_t Cpu::Registers::*Reg>
-uint8_t Cpu::xor_a_r8() {
-    uint8_t val = registers_.*Reg;
-    registers_.a ^= val;
-
-    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
-    registers_.set_flag(Registers::Flag::N, false);
-    registers_.set_flag(Registers::Flag::H, false);
-    registers_.set_flag(Registers::Flag::C, false);
-
-    return 1;
-}
-
-uint8_t Cpu::xor_a_hl() {
-    uint8_t val = mmu_.read(registers_.get_hl());
-    registers_.a ^= val;
-
-    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
-    registers_.set_flag(Registers::Flag::N, false);
-    registers_.set_flag(Registers::Flag::H, false);
-    registers_.set_flag(Registers::Flag::C, false);
-
-    return 2;
-}
-
-template <uint8_t Cpu::Registers::*Reg>
-uint8_t Cpu::or_a_r8() {
-    uint8_t val = registers_.*Reg;
-    registers_.a |= val;
-
-    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
-    registers_.set_flag(Registers::Flag::N, false);
-    registers_.set_flag(Registers::Flag::H, false);
-    registers_.set_flag(Registers::Flag::C, false);
-
-    return 1;
-}
-
-uint8_t Cpu::or_a_hl() {
-    uint8_t val = mmu_.read(registers_.get_hl());
-    registers_.a |= val;
-
-    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
-    registers_.set_flag(Registers::Flag::N, false);
-    registers_.set_flag(Registers::Flag::H, false);
-    registers_.set_flag(Registers::Flag::C, false);
-
-    return 2;
-}
-
-template <uint8_t Cpu::Registers::*Reg>
-uint8_t Cpu::cp_a_r8() {
-    uint8_t val = registers_.*Reg;
-    uint8_t a = registers_.a;
-    uint8_t res = a - val;
-
-    registers_.set_flag(Registers::Flag::Z, res == 0);
-    registers_.set_flag(Registers::Flag::N, true);
-    registers_.set_flag(Registers::Flag::H, (a & 0x0F) < (val & 0x0F));
-    registers_.set_flag(Registers::Flag::C, a < val);
-
-    return 1;
-}
-
-uint8_t Cpu::cp_a_hl() {
-    uint8_t val = mmu_.read(registers_.get_hl());
-    uint8_t a = registers_.a;
-    uint8_t res = a - val;
-
-    registers_.set_flag(Registers::Flag::Z, res == 0);
-    registers_.set_flag(Registers::Flag::N, true);
-    registers_.set_flag(Registers::Flag::H, (a & 0x0F) < (val & 0x0F));
-    registers_.set_flag(Registers::Flag::C, a < val);
-
-    return 2;
-}
-
-uint8_t Cpu::xor_a_imm8() {
-    uint8_t val = fetch8();
-    registers_.a ^= val;
-
-    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
-    registers_.set_flag(Registers::Flag::N, false);
-    registers_.set_flag(Registers::Flag::H, false);
-    registers_.set_flag(Registers::Flag::C, false);
-
-    return 2;
-}
-
-uint8_t Cpu::or_a_imm8() {
-    uint8_t val = fetch8();
-    registers_.a |= val;
-
-    registers_.set_flag(Registers::Flag::Z, registers_.a == 0);
-    registers_.set_flag(Registers::Flag::N, false);
-    registers_.set_flag(Registers::Flag::H, false);
-    registers_.set_flag(Registers::Flag::C, false);
-
-    return 2;
-}
-
-uint8_t Cpu::cp_a_imm8() {
-    uint8_t val = fetch8();
-    uint8_t a = registers_.a;
-    uint8_t res = a - val;
-
-    registers_.set_flag(Registers::Flag::Z, res == 0);
-    registers_.set_flag(Registers::Flag::N, true);
-    registers_.set_flag(Registers::Flag::H, (a & 0x0F) < (val & 0x0F));
-    registers_.set_flag(Registers::Flag::C, a < val);
-
-    return 2;
-}
-
 void Cpu::build_instruction_table() {
     instructions_.fill(&Cpu::unimplemented_instruction);
 
@@ -725,32 +639,32 @@ void Cpu::build_instruction_table() {
     instructions_[0xA6] = &Cpu::alu_a_hl<&alu_and>;
     instructions_[0xA7] = &Cpu::alu_a_r8<&alu_and, &Cpu::Registers::a>;
 
-    instructions_[0xA8] = &Cpu::xor_a_r8<&Cpu::Registers::b>;
-    instructions_[0xA9] = &Cpu::xor_a_r8<&Cpu::Registers::c>;
-    instructions_[0xAA] = &Cpu::xor_a_r8<&Cpu::Registers::d>;
-    instructions_[0xAB] = &Cpu::xor_a_r8<&Cpu::Registers::e>;
-    instructions_[0xAC] = &Cpu::xor_a_r8<&Cpu::Registers::h>;
-    instructions_[0xAD] = &Cpu::xor_a_r8<&Cpu::Registers::l>;
-    instructions_[0xAE] = &Cpu::xor_a_hl;
-    instructions_[0xAF] = &Cpu::xor_a_r8<&Cpu::Registers::a>;
+    instructions_[0xA8] = &Cpu::alu_a_r8<&alu_xor, &Cpu::Registers::b>;
+    instructions_[0xA9] = &Cpu::alu_a_r8<&alu_xor, &Cpu::Registers::c>;
+    instructions_[0xAA] = &Cpu::alu_a_r8<&alu_xor, &Cpu::Registers::d>;
+    instructions_[0xAB] = &Cpu::alu_a_r8<&alu_xor, &Cpu::Registers::e>;
+    instructions_[0xAC] = &Cpu::alu_a_r8<&alu_xor, &Cpu::Registers::h>;
+    instructions_[0xAD] = &Cpu::alu_a_r8<&alu_xor, &Cpu::Registers::l>;
+    instructions_[0xAE] = &Cpu::alu_a_hl<&alu_xor>;
+    instructions_[0xAF] = &Cpu::alu_a_r8<&alu_xor, &Cpu::Registers::a>;
 
-    instructions_[0xB0] = &Cpu::or_a_r8<&Cpu::Registers::b>;
-    instructions_[0xB1] = &Cpu::or_a_r8<&Cpu::Registers::c>;
-    instructions_[0xB2] = &Cpu::or_a_r8<&Cpu::Registers::d>;
-    instructions_[0xB3] = &Cpu::or_a_r8<&Cpu::Registers::e>;
-    instructions_[0xB4] = &Cpu::or_a_r8<&Cpu::Registers::h>;
-    instructions_[0xB5] = &Cpu::or_a_r8<&Cpu::Registers::l>;
-    instructions_[0xB6] = &Cpu::or_a_hl;
-    instructions_[0xB7] = &Cpu::or_a_r8<&Cpu::Registers::a>;
+    instructions_[0xB0] = &Cpu::alu_a_r8<&alu_or, &Cpu::Registers::b>;
+    instructions_[0xB1] = &Cpu::alu_a_r8<&alu_or, &Cpu::Registers::c>;
+    instructions_[0xB2] = &Cpu::alu_a_r8<&alu_or, &Cpu::Registers::d>;
+    instructions_[0xB3] = &Cpu::alu_a_r8<&alu_or, &Cpu::Registers::e>;
+    instructions_[0xB4] = &Cpu::alu_a_r8<&alu_or, &Cpu::Registers::h>;
+    instructions_[0xB5] = &Cpu::alu_a_r8<&alu_or, &Cpu::Registers::l>;
+    instructions_[0xB6] = &Cpu::alu_a_hl<&alu_or>;
+    instructions_[0xB7] = &Cpu::alu_a_r8<&alu_or, &Cpu::Registers::a>;
 
-    instructions_[0xB8] = &Cpu::cp_a_r8<&Cpu::Registers::b>;
-    instructions_[0xB9] = &Cpu::cp_a_r8<&Cpu::Registers::c>;
-    instructions_[0xBA] = &Cpu::cp_a_r8<&Cpu::Registers::d>;
-    instructions_[0xBB] = &Cpu::cp_a_r8<&Cpu::Registers::e>;
-    instructions_[0xBC] = &Cpu::cp_a_r8<&Cpu::Registers::h>;
-    instructions_[0xBD] = &Cpu::cp_a_r8<&Cpu::Registers::l>;
-    instructions_[0xBE] = &Cpu::cp_a_hl;
-    instructions_[0xBF] = &Cpu::cp_a_r8<&Cpu::Registers::a>;
+    instructions_[0xB8] = &Cpu::alu_a_r8<&alu_cp, &Cpu::Registers::b>;
+    instructions_[0xB9] = &Cpu::alu_a_r8<&alu_cp, &Cpu::Registers::c>;
+    instructions_[0xBA] = &Cpu::alu_a_r8<&alu_cp, &Cpu::Registers::d>;
+    instructions_[0xBB] = &Cpu::alu_a_r8<&alu_cp, &Cpu::Registers::e>;
+    instructions_[0xBC] = &Cpu::alu_a_r8<&alu_cp, &Cpu::Registers::h>;
+    instructions_[0xBD] = &Cpu::alu_a_r8<&alu_cp, &Cpu::Registers::l>;
+    instructions_[0xBE] = &Cpu::alu_a_hl<&alu_cp>;
+    instructions_[0xBF] = &Cpu::alu_a_r8<&alu_cp, &Cpu::Registers::a>;
 
     /***********
      * Block 3 *
@@ -761,7 +675,7 @@ void Cpu::build_instruction_table() {
     instructions_[0xD6] = &Cpu::alu_a_imm8<&alu_sub>;
     instructions_[0xDE] = &Cpu::alu_a_imm8<&alu_sbc>;
     instructions_[0xE6] = &Cpu::alu_a_imm8<&alu_and>;
-    instructions_[0xEE] = &Cpu::xor_a_imm8;
-    instructions_[0xF6] = &Cpu::or_a_imm8;
-    instructions_[0xFE] = &Cpu::cp_a_imm8;
+    instructions_[0xEE] = &Cpu::alu_a_imm8<&alu_xor>;
+    instructions_[0xF6] = &Cpu::alu_a_imm8<&alu_or>;
+    instructions_[0xFE] = &Cpu::alu_a_imm8<&alu_cp>;
 }

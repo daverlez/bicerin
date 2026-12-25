@@ -130,33 +130,12 @@ private:
      * ALU on A (Blocks 2 and 3, see Pan Docs) *
      *******************************************/
 
-    // The operation is a free function in cpu.cpp, the template says where the operand comes from
     using AluOp = void (*)(Registers&, uint8_t);
     template <AluOp Op, uint8_t Cpu::Registers::*Reg>
                                             uint8_t alu_a_r8();
     template <AluOp Op>                     uint8_t alu_a_hl();
     template <AluOp Op>                     uint8_t alu_a_imm8();
 
-    /**************************
-     * Block 2 (see Pan Docs) *
-     **************************/
-
-    template <uint8_t Cpu::Registers::*Reg> uint8_t and_a_r8();
-                                            uint8_t and_a_hl();
-    template <uint8_t Cpu::Registers::*Reg> uint8_t xor_a_r8();
-                                            uint8_t xor_a_hl();
-    template <uint8_t Cpu::Registers::*Reg> uint8_t or_a_r8();
-                                            uint8_t or_a_hl();
-    template <uint8_t Cpu::Registers::*Reg> uint8_t cp_a_r8();
-                                            uint8_t cp_a_hl();
-
-    /**************************
-     * Block 3 (see Pan Docs) *
-     **************************/
-                                            uint8_t and_a_imm8();
-                                            uint8_t xor_a_imm8();
-                                            uint8_t or_a_imm8();
-                                            uint8_t cp_a_imm8();
 };
 
 
