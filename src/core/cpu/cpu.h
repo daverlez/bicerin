@@ -141,10 +141,6 @@ private:
      * Block 2 (see Pan Docs) *
      **************************/
 
-    template <uint8_t Cpu::Registers::*Reg> uint8_t sub_a_r8();
-                                            uint8_t sub_a_hl();
-    template <uint8_t Cpu::Registers::*Reg> uint8_t sbc_a_r8();
-                                            uint8_t sbc_a_hl();
     template <uint8_t Cpu::Registers::*Reg> uint8_t and_a_r8();
                                             uint8_t and_a_hl();
     template <uint8_t Cpu::Registers::*Reg> uint8_t xor_a_r8();
@@ -157,8 +153,6 @@ private:
     /**************************
      * Block 3 (see Pan Docs) *
      **************************/
-                                            uint8_t sub_a_imm8();
-                                            uint8_t sbc_a_imm8();
                                             uint8_t and_a_imm8();
                                             uint8_t xor_a_imm8();
                                             uint8_t or_a_imm8();
