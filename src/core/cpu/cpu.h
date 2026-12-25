@@ -72,8 +72,6 @@ private:
     using InstructionHandler = uint8_t (Cpu::*)();
     std::array<InstructionHandler, 256> instructions_;
 
-    using Reg16Setter = void (Cpu::Registers::*)(uint16_t);
-
     uint8_t unimplemented_instruction();
     void build_instruction_table();
 
@@ -128,14 +126,21 @@ private:
     template <uint8_t Cpu::Registers::*Dst> uint8_t ld_r8_hl();
     template <uint8_t Cpu::Registers::*Src> uint8_t ld_hl_r8();
 
+    /*******************************************
+     * ALU on A (Blocks 2 and 3, see Pan Docs) *
+     *******************************************/
+
+    // The operation is a free function in cpu.cpp, the template says where the operand comes from
+    using AluOp = void (*)(Registers&, uint8_t);
+    template <AluOp Op, uint8_t Cpu::Registers::*Reg>
+                                            uint8_t alu_a_r8();
+    template <AluOp Op>                     uint8_t alu_a_hl();
+    template <AluOp Op>                     uint8_t alu_a_imm8();
+
     /**************************
      * Block 2 (see Pan Docs) *
      **************************/
 
-    template <uint8_t Cpu::Registers::*Reg> uint8_t add_a_r8();
-                                            uint8_t add_a_hl();
-    template <uint8_t Cpu::Registers::*Reg> uint8_t adc_a_r8();
-                                            uint8_t adc_a_hl();
     template <uint8_t Cpu::Registers::*Reg> uint8_t sub_a_r8();
                                             uint8_t sub_a_hl();
     template <uint8_t Cpu::Registers::*Reg> uint8_t sbc_a_r8();
@@ -152,8 +157,6 @@ private:
     /**************************
      * Block 3 (see Pan Docs) *
      **************************/
-                                            uint8_t add_a_imm8();
-                                            uint8_t adc_a_imm8();
                                             uint8_t sub_a_imm8();
                                             uint8_t sbc_a_imm8();
                                             uint8_t and_a_imm8();
